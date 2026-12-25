@@ -1,4 +1,5 @@
 import os
+import csv
 import time
 import datetime
 import shutil
@@ -6,18 +7,30 @@ import threading
 from watchdog.observers.polling import PollingObserver
 from watchdog.events import FileSystemEventHandler
 
-from src.config import SCAN_DIRECTORY, FILE_READY_WAIT_SECONDS, SWEEP_INTERVAL_SECONDS
+from src.config import SCAN_DIRECTORY, FILE_READY_WAIT_SECONDS, SWEEP_INTERVAL_SECONDS, HISTORY_LOG_FILENAME
 from src.extractor import Extractor
 from src.classifier import Classifier
 
 # We only process known extensions
 VALID_EXTENSIONS = ('.pdf', '.jpg', '.jpeg', '.png')
 
+HISTORY_COLUMNS = [
+    "timestamp",
+    "original_filename",
+    "category",
+    "new_filename",
+    "destination",
+    "mode",
+    "model",
+    "kept_original_name",
+]
+
 class ScanHandler(FileSystemEventHandler):
     def __init__(self):
         self.extractor = Extractor()
         self.classifier = Classifier()
         self._lock = threading.Lock()
+        self._log_lock = threading.Lock()
         self._in_progress = set()
         
     def on_created(self, event):
@@ -93,10 +106,11 @@ class ScanHandler(FileSystemEventHandler):
             text = self.extractor.extract_text(abs_path)
             
             # 3. Classify and Rename
-            category, new_filename, keep_original = self.classifier.determine_classification(abs_path, text, categories)
+            category, new_filename, keep_original, mode, model_name = self.classifier.determine_classification(abs_path, text, categories)
             
             # Python heuristics: Enforce keeping original name if it looks human-generated
-            orig_basename = os.path.splitext(os.path.basename(abs_path))[0]
+            orig_filename = os.path.basename(abs_path)
+            orig_basename = os.path.splitext(orig_filename)[0]
             lower_name = orig_basename.lower().strip()
             is_generic = lower_name.startswith(("scan", "img", "image", "doc", "untitled", "unrecognized_file", "unnamed_file"))
             
@@ -116,13 +130,23 @@ class ScanHandler(FileSystemEventHandler):
             orig_ext = os.path.splitext(abs_path)[1]
             
             if keep_original:
-                final_filename = os.path.basename(abs_path)
+                final_filename = orig_filename
             else:
                 base_filename = os.path.splitext(new_filename)[0].strip()
                 final_filename = f"{base_filename} {timestamp_str}{orig_ext}"
                 
-            # 4. Move file
-            self._move_file(abs_path, category, final_filename)
+            # 4. Move file and record history
+            moved_path = self._move_file(abs_path, category, final_filename)
+            if moved_path:
+                self._append_history(
+                    original_filename=orig_filename,
+                    category=category,
+                    new_filename=os.path.basename(moved_path),
+                    destination=os.path.relpath(moved_path, scan_root).replace("\\", "/"),
+                    mode=mode,
+                    model=model_name,
+                    kept_original_name=keep_original,
+                )
         except Exception as e:
             print(f"[Watcher] Critical Error processing {abs_path}: {e}")
         finally:
@@ -183,8 +207,48 @@ class ScanHandler(FileSystemEventHandler):
                 
             shutil.move(src_file, new_path)
             print(f"[Success] Moved to: {new_path}")
+            return new_path
         except Exception as e:
             print(f"[Watcher] Move Error: {e}")
+            return None
+
+    def _append_history(
+        self,
+        original_filename: str,
+        category: str,
+        new_filename: str,
+        destination: str,
+        mode: str,
+        model: str,
+        kept_original_name: bool,
+    ):
+        """
+        Append a record of each organized file to a synced CSV log inside SCAN_DIRECTORY.
+        """
+        if not HISTORY_LOG_FILENAME:
+            return
+        log_path = os.path.join(os.path.abspath(SCAN_DIRECTORY), HISTORY_LOG_FILENAME)
+        now_local = datetime.datetime.now().astimezone()
+        timestamp = now_local.strftime("%Y-%m-%d %H:%M:%S %Z").strip()
+        try:
+            with self._log_lock:
+                write_header = not os.path.exists(log_path) or os.path.getsize(log_path) == 0
+                with open(log_path, mode="a", newline="", encoding="utf-8") as f:
+                    writer = csv.writer(f)
+                    if write_header:
+                        writer.writerow(HISTORY_COLUMNS)
+                    writer.writerow([
+                        timestamp,
+                        original_filename,
+                        category,
+                        new_filename,
+                        destination,
+                        mode,
+                        model,
+                        str(bool(kept_original_name)).lower(),
+                    ])
+        except Exception as e:
+            print(f"[Watcher] History Log Error: {e}")
 
 def run_watcher():
     if not os.path.exists(SCAN_DIRECTORY):

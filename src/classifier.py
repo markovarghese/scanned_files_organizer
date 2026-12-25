@@ -21,10 +21,10 @@ class Classifier:
         except Exception:
             return False
 
-    def determine_classification(self, file_path: str, extracted_text: str, categories: List[str]) -> Tuple[str, str, bool]:
+    def determine_classification(self, file_path: str, extracted_text: str, categories: List[str]) -> Tuple[str, str, bool, str, str]:
         """
         Takes extracted text (and potentially the image file path if it's a photo),
-        and returns (category, new_filename).
+        and returns (category, new_filename, keep_original_name, mode, model_name).
         """
         is_photo = False
         words = extracted_text.split()
@@ -36,9 +36,11 @@ class Classifier:
         system_prompt = self._build_prompt(file_path, categories)
         
         if is_photo:
-            return self._run_vision_model(file_path, system_prompt)
+            category, filename, keep_orig = self._run_vision_model(file_path, system_prompt)
+            return category, filename, keep_orig, "vision", OLLAMA_VISION_MODEL
         else:
-            return self._run_text_model(extracted_text, system_prompt)
+            category, filename, keep_orig = self._run_text_model(extracted_text, system_prompt)
+            return category, filename, keep_orig, "text", OLLAMA_TEXT_MODEL
 
     def _build_prompt(self, file_path: str, categories: List[str]) -> str:
         import os

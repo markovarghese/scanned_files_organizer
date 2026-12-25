@@ -16,6 +16,8 @@ services:
       - SCAN_DIRECTORY=/app/scans
       - FILE_READY_WAIT_SECONDS=${FILE_READY_WAIT_SECONDS:-5}
       - SWEEP_INTERVAL_SECONDS=${SWEEP_INTERVAL_SECONDS:-60}
+      - HISTORY_LOG_FILENAME=${HISTORY_LOG_FILENAME:-_organizer_history.csv}
+      - TZ=${TZ:-America/Chicago}
     volumes:
       # Mount the actual Windows directory containing the scans to /app/scans inside the container.
       # You can update this source path if your OneDrive structure changes.

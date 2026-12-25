@@ -9,6 +9,7 @@ It handles both standard text documents (PDF/JPEG) and image-heavy files (e.g., 
 
 ## Architecture overview
 - **Startup & Periodic Catch-Up Sweeps:** On startup (and periodically every `SWEEP_INTERVAL_SECONDS`, defaulting to 60s), the watcher scans the root `Scans` folder for any unprocessed files that synced while Docker or the laptop was offline. If Ollama isn't reachable yet (e.g., right after boot), files are left untouched and automatically retried on the next sweep.
+- **Synced Audit History Log:** Every organized file is appended to `_organizer_history.csv` in the root `Scans` folder (timestamp, original filename, category, new filename, destination path, mode, and model) so you can see where every scan went from any synced device.
 - **Smart Extraction:** The program runs Optical Character Recognition (OCR) locally via Tesseract on the first two pages. It automatically detects the orientation of scans (e.g., upside down or sideways) and rotates them in memory before extracting the text.
 - **Text Documents:** The extracted text is sent to the `gemma4:12b` model natively in Ollama for categorization and naming.
 - **Photos, Checks & Handwriting:** If a document (PDF, JPEG, etc.) yields very little text (fewer than 5 words), it automatically uses the native vision capabilities of `gemma4:12b` to "look" at the document, describe it, and appropriately organize it.
