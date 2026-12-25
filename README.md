@@ -9,17 +9,17 @@ It handles both standard text documents (PDF/JPEG) and image-heavy files (e.g., 
 
 ## Architecture overview
 - **Smart Extraction:** The program runs Optical Character Recognition (OCR) locally via Tesseract on the first two pages. It automatically detects the orientation of scans (e.g., upside down or sideways) and rotates them in memory before extracting the text.
-- **Text Documents:** The extracted text is sent to the `ministral-3:14b` model natively in Ollama for categorization and naming.
-- **Photos, Checks & Handwriting:** If a document (PDF, JPEG, etc.) yields very little text (fewer than 5 words), it automatically uses the native vision capabilities of `ministral-3:14b` to "look" at the document, describe it, and appropriately organize it.
+- **Text Documents:** The extracted text is sent to the `gemma4:12b` model natively in Ollama for categorization and naming.
+- **Photos, Checks & Handwriting:** If a document (PDF, JPEG, etc.) yields very little text (fewer than 5 words), it automatically uses the native vision capabilities of `gemma4:12b` to "look" at the document, describe it, and appropriately organize it.
 
 ## Requirements
 - Docker
-- Local Ollama running with the `ministral-3:14b` model installed.
+- Local Ollama running with the `gemma4:12b` model installed.
 
 ### 1. Install the Model in Ollama
-This application relies on `ministral-3:14b` for both its text processing and native vision capabilities. Run this command on your host:
+This application relies on `gemma4:12b` for both its text processing and native vision capabilities. Run this command on your host:
 ```bash
-ollama pull ministral-3:14b
+ollama pull gemma4:12b
 ```
 
 ### 2. Configure Environment
