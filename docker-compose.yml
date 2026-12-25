@@ -15,6 +15,7 @@ services:
       - OLLAMA_VISION_MODEL=${OLLAMA_VISION_MODEL:-gemma4:12b}
       - SCAN_DIRECTORY=/app/scans
       - FILE_READY_WAIT_SECONDS=${FILE_READY_WAIT_SECONDS:-5}
+      - SWEEP_INTERVAL_SECONDS=${SWEEP_INTERVAL_SECONDS:-60}
     volumes:
       # Mount the actual Windows directory containing the scans to /app/scans inside the container.
       # You can update this source path if your OneDrive structure changes.

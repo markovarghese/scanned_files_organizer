@@ -7,7 +7,19 @@ from src.config import OLLAMA_HOST, OLLAMA_TEXT_MODEL, OLLAMA_VISION_MODEL, MISC
 
 class Classifier:
     def __init__(self):
-        self.api_url = f"{OLLAMA_HOST.rstrip('/')}/api/generate"
+        base_url = OLLAMA_HOST.rstrip('/')
+        self.api_url = f"{base_url}/api/generate"
+        self.health_url = f"{base_url}/api/tags"
+
+    def is_available(self, timeout: int = 5) -> bool:
+        """
+        Check whether the Ollama server is reachable before attempting classification.
+        """
+        try:
+            response = requests.get(self.health_url, timeout=timeout)
+            return response.ok
+        except Exception:
+            return False
 
     def determine_classification(self, file_path: str, extracted_text: str, categories: List[str]) -> Tuple[str, str, bool]:
         """

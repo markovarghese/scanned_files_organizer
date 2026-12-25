@@ -17,6 +17,9 @@ OLLAMA_VISION_MODEL = os.getenv("OLLAMA_VISION_MODEL", "gemma4:12b")
 # Number of seconds to wait for file writing
 FILE_READY_WAIT_SECONDS = int(os.getenv("FILE_READY_WAIT_SECONDS", 5))
 
+# Interval (in seconds) for periodic catch-up sweeps of existing files in SCAN_DIRECTORY (0 to disable)
+SWEEP_INTERVAL_SECONDS = int(os.getenv("SWEEP_INTERVAL_SECONDS", 60))
+
 # Number of seconds to wait for Ollama response
 OLLAMA_TIMEOUT_SECONDS = int(os.getenv("OLLAMA_TIMEOUT_SECONDS", 300))
 
